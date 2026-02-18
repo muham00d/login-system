@@ -16,8 +16,8 @@ const DB_LAST_CREATED_EMAIL = "last_created_email";
 const DB_LOCK = "registration_lock";      // "1" locked, else open
 const DB_CAPACITY = "capacity";           // { IT: 50, ... }
 
-const ADMIN_EMAIL = "mhamad_saman@gmail.iq";
-const ADMIN_PASS = "m121212mhamad";
+const ADMIN_EMAIL = "mhamad-saman@gmail.iq";
+const ADMIN_PASS = "mu123456hamad";
 
 /* Departments used for allocation (matches admin-panel.html inputs cap_IT ... ) */
 const UNI_DEPARTMENTS = ["IT", "CS", "SE", "Network", "Database", "Cyber", "AI"];
@@ -702,74 +702,40 @@ function runAllocation() {
 function loadAdminDashboard() {
   protectAdmin();
 
-  // lock status
-  if ($("lockStatus")) $("lockStatus").innerText = isLocked() ? "🔒 Locked" : "🔓 Open";
-
   const reqs = getRequests();
-  const total = reqs.length;
-  const accepted = reqs.filter(r => r.status === "Accepted").length;
-  const rejected = reqs.filter(r => r.status === "Rejected").length;
-  const pending = reqs.filter(r => r.status === "Pending" || r.status === "Approved").length;
-
-  if ($("totalStudents")) $("totalStudents").innerText = total;
-  if ($("acceptedStudents")) $("acceptedStudents").innerText = accepted;
-  if ($("rejectedStudents")) $("rejectedStudents").innerText = rejected;
-  if ($("pendingStudents")) $("pendingStudents").innerText = pending;
-
   const tbody = $("studentsTableBody");
   if (!tbody) return;
 
   tbody.innerHTML = "";
 
   if (!reqs.length) {
-    tbody.innerHTML = `<tr><td colspan="8" style="opacity:0.7">No students submitted yet.</td></tr>`;
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" style="opacity:.7">No students registered yet.</td>
+      </tr>
+    `;
     return;
   }
 
-  const sorted = [...reqs].sort((a, b) => Number(b.average) - Number(a.average));
+  reqs
+    .sort((a,b)=> (b.average||0) - (a.average||0))
+    .forEach((r,i)=>{
+      const tr = document.createElement("tr");
 
-  sorted.forEach((r, i) => {
-    const tr = document.createElement("tr");
-    const choices = (r.choices || []).join(" / ");
-    const acc = r.acceptedDept || "-";
-
-    tr.innerHTML = `
-      <td>${i + 1}</td>
-      <td>${r.fullName}</td>
-      <td>${r.email}</td>
-      <td><b>${r.average}</b></td>
-      <td>${choices}</td>
-      <td>${acc}</td>
-      <td><span class="tag">${r.status}</span></td>
-      <td>
-        <div class="right-actions">
+      tr.innerHTML = `
+        <td>${i+1}</td>
+        <td>${r.fullName || "-"}</td>
+        <td>${r.email}</td>
+        <td>${r.section || "-"}</td>
+        <td><b>${r.average || 0}</b></td>
+        <td>
           <button class="small-btn" onclick="approveStudent('${r.email}')">Approve</button>
-          <button class="small-btn" onclick="rejectStudent('${r.email}')">Reject</button>
           <button class="small-btn" onclick="deleteStudent('${r.email}')">Delete</button>
-        </div>
-      </td>
-    `;
+        </td>
+      `;
 
-    tbody.appendChild(tr);
-  });
-}
-
-function approveStudent(email) {
-  const reqs = getRequests();
-  const idx = reqs.findIndex(r => r.email === email);
-  if (idx < 0) return;
-
-  reqs[idx].status = "Approved";
-  saveRequests(reqs);
-
-  const users = getUsers();
-  const u = users.find(x => x.email === email);
-  if (u) {
-    u.status = "Approved";
-    saveUsers(users);
-  }
-
-  loadAdminDashboard();
+      tbody.appendChild(tr);
+    });
 }
 
 function rejectStudent(email) {
